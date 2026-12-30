@@ -347,11 +347,17 @@ export default class AnchorEditing extends Plugin {
         if (!root) {
             return changed;
         }
-        for (const { item } of writer.createRangeIn(root).getWalker()) {
+        // Collect first, remove afterwards: removing while walking breaks the walker.
+        // ignoreElementEnd keeps an empty element from being collected twice.
+        const emptyWrappers = [];
+        for (const { item } of writer.createRangeIn(root).getWalker({ ignoreElementEnd: true })) {
             if ((item.is('element', ANCHOR_BLOCK) || item.is('element', ANCHOR_INLINE)) && item.isEmpty) {
-                writer.remove(item);
-                changed = true;
+                emptyWrappers.push(item);
             }
+        }
+        for (const item of emptyWrappers) {
+            writer.remove(item);
+            changed = true;
         }
         return changed;
     }
